@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>META CAT — Run, collect, earn CORE</title>
-<meta name="description" content="Meta Cat is an endless runner on Core DAO. Run, jump and slide through five worlds, collect golden paw coins, and convert your game points to CORE.">
+<meta name="description" content="Meta Cat is an endless runner on Core DAO. Run, jump and slide through five worlds, collect golden paw coins, convert your game points to CORE, and every $50 in creator fees is used to buy back and burn the token.">
 <meta property="og:title" content="META CAT — Run, collect, earn CORE">
 <meta property="og:description" content="An endless runner on Core DAO. Your game points convert to CORE.">
 <meta property="og:image" content="assets/hero.jpg">
@@ -50,6 +50,7 @@ h2{font-size:clamp(2rem,4.5vw,3rem);line-height:1.1;margin-bottom:14px}
 .earn h2{color:var(--sun)}
 .earn .lead{color:#ffe6c2}
 .earn .note{font-size:.95rem;color:#ffd79a;max-width:60ch}
+.bb{list-style:none;padding:0;display:grid;gap:14px;max-width:60ch;margin:0 0 26px}.bb li{display:flex;gap:16px;align-items:center;background:rgba(255,255,255,.08);border-radius:18px;padding:14px 18px;color:#ffe6c2;font-size:1.05rem}.bb b{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--core);color:var(--ink);font-family:Fredoka;font-size:1.15rem}.bb strong{color:var(--sun)}
 .cats{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
 @media(min-width:900px){.cats{grid-template-columns:repeat(3,1fr)}}
 .cat{border-radius:var(--radius);padding:22px;background:var(--soft);border-bottom:8px solid var(--c)}
@@ -126,6 +127,7 @@ footer{padding:44px 0 26px}
       <button class="burger" type="button" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
       <ul id="menu">
         <li><a href="#how">How it works</a></li>
+        <li><a href="#earn">Buyback</a></li>
         <li><a href="#cats">Cats</a></li>
         <li><a href="#worlds">Worlds</a></li>
         <li><a href="#leaderboard">Leaderboard</a></li>
@@ -160,9 +162,14 @@ footer{padding:44px 0 26px}
 
 <section class="earn" id="earn">
   <div class="wrap">
-    <h2>Your points are worth CORE</h2>
-    <p class="lead">Meta Cat is launching on Core DAO. Play now to build up your points, then convert them to CORE when conversion opens.</p>
-    <p class="note">Conversion details will be announced on our X and Telegram. Follow both so you don’t miss it.</p>
+    <h2>Buyback &amp; burn</h2>
+    <p class="lead">Meta Cat is built to give back to holders. Every time creator fees reach <strong>$50</strong>, we use them to buy back the token and then burn it.</p>
+    <ol class="bb">
+      <li><b>1</b><span>Creator fees build up from trading.</span></li>
+      <li><b>2</b><span>At <strong>$50</strong> in fees, we buy back the token from the market.</span></li>
+      <li><b>3</b><span>The bought tokens are burned, so supply goes down for good.</span></li>
+    </ol>
+    <p class="note">Your game points still convert to CORE. Conversion and buyback updates will be announced on our X and Telegram. Follow both so you don’t miss it.</p>
   </div>
 </section>
 
