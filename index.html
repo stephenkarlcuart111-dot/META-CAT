@@ -311,11 +311,32 @@ function badge(){
   d.style.cssText='position:fixed;left:10px;bottom:8px;z-index:9;font:700 12px Nunito,sans-serif;color:#fff;background:rgba(42,22,6,.6);padding:4px 10px;border-radius:99px;pointer-events:none';
   document.body.appendChild(d);}catch(e){}
 }
+function goSite(){
+  var t=document.body.innerText,
+      running=[].some.call(document.querySelectorAll('button'),function(b){return /^(Jump|跳跃?)$/.test(b.textContent.trim());})&&!/Final Score|最终得分|Cleared!/.test(t);
+  if(running&&!window.confirm('Leave the game? Your current run will be lost.'))return;
+  sync();
+  history.replaceState({},'',location.pathname+location.search);
+  location.reload();
+}
+function backButton(){
+  var css=document.createElement('style');
+  css.textContent='#mc-back{position:fixed;left:calc(10px + env(safe-area-inset-left));top:84px;z-index:100;display:flex;align-items:center;gap:6px;min-height:40px;padding:8px 14px;border:3px solid #2A1606;border-radius:999px;background:#FF9211;color:#2A1606;font:800 13px Nunito,system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.3)}@media(max-width:640px){#mc-back{top:146px}}';
+  var b=document.createElement('button');b.id='mc-back';b.type='button';b.textContent='← Website';
+  b.setAttribute('aria-label','Back to website');b.onclick=function(){b.blur();goSite();};
+  document.head.appendChild(css);document.body.appendChild(b);
+  // Shop, Cats and Levels have their own Back button, so stay out of their way
+  function place(){
+    b.style.display=[].some.call(document.querySelectorAll('button'),function(x){return /^(Back|返回)$/.test(x.textContent.trim());})?'none':'flex';
+  }
+  new MutationObserver(place).observe(document.body,{childList:true,subtree:true});place();
+  window.addEventListener('popstate',function(){location.reload();});
+}
 function run(){
   var b=Uint8Array.from(atob(G),function(c){return c.charCodeAt(0)});
   var html=new TextDecoder('utf-8').decode(b);
   document.open();document.write(html);document.close();
-  badge();sync();
+  badge();backButton();sync();
   if(!timer)timer=setInterval(sync,4000);
 }
 function start(){try{history.pushState({},'','#play');}catch(x){}run();}
@@ -354,7 +375,7 @@ function setMenu(o){menu.classList.toggle('open',o);burger.setAttribute('aria-ex
 burger.addEventListener('click',function(){setMenu(!menu.classList.contains('open'));});
 menu.addEventListener('click',function(e){if(e.target.closest('a'))setMenu(false);});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')setMenu(false);});
-try{if(location.hash==='#play'&&name){run();}}catch(x){}
+try{if(location.hash==='#play'&&name){window.addEventListener('load',function(){setTimeout(run,0);});}}catch(x){}
 })();
 </script>
 </body>
