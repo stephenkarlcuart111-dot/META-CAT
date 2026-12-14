@@ -51,6 +51,7 @@ h2{font-size:clamp(2rem,4.5vw,3rem);line-height:1.1;margin-bottom:14px}
 .earn .lead{color:#ffe6c2}
 .earn .note{font-size:.95rem;color:#ffd79a;max-width:60ch}
 .bb{list-style:none;padding:0;display:grid;gap:14px;max-width:60ch;margin:0 0 26px}.bb li{display:flex;gap:16px;align-items:center;background:rgba(255,255,255,.08);border-radius:18px;padding:14px 18px;color:#ffe6c2;font-size:1.05rem}.bb b{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--core);color:var(--ink);font-family:Fredoka;font-size:1.15rem}.bb strong{color:var(--sun)}
+.tour{background:var(--soft)}.tour .bb li{background:#fff;color:var(--ink)}.tour .bb strong{color:var(--core-deep)}.tour .note{font-size:.95rem;max-width:60ch}.rules{margin:0 0 24px;max-width:60ch;background:#fff;border-radius:18px;padding:14px 20px}.rules summary{cursor:pointer;font-family:Fredoka;font-weight:600;font-size:1.15rem}.rules ul{margin:14px 0 4px 18px;display:grid;gap:8px;font-size:1rem}.soon{display:inline-block;vertical-align:middle;margin-left:10px;background:var(--ink);color:var(--sun);font-size:.9rem;padding:6px 16px;border-radius:999px}
 .cats{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
 @media(min-width:900px){.cats{grid-template-columns:repeat(3,1fr)}}
 .cat{border-radius:var(--radius);padding:22px;background:var(--soft);border-bottom:8px solid var(--c)}
@@ -128,6 +129,7 @@ footer{padding:44px 0 26px}
       <ul id="menu">
         <li><a href="#how">How it works</a></li>
         <li><a href="#earn">Buyback</a></li>
+        <li><a href="#tournament">Tournament</a></li>
         <li><a href="#cats">Cats</a></li>
         <li><a href="#worlds">Worlds</a></li>
         <li><a href="#leaderboard">Leaderboard</a></li>
@@ -170,6 +172,32 @@ footer{padding:44px 0 26px}
       <li><b>3</b><span>The bought tokens are burned, so supply goes down for good.</span></li>
     </ol>
     <p class="note">Your game points convert to CORE or our native token. Conversion and buyback updates will be announced on our X and Telegram. Follow both so you don’t miss it.</p>
+  </div>
+</section>
+
+<section class="tour" id="tournament">
+  <div class="wrap">
+    <h2>Weekly CORE Tournament <span class="soon">Coming soon</span></h2>
+    <p class="lead">Connect your wallet, pay the entry in CORE, and climb the weekly leaderboard. All entries go into one prize pool, and the top 10 players split it.</p>
+    <ol class="bb tb">
+      <li><b>1</b><span>Connect your wallet and pay the entry in <strong>CORE</strong>.</span></li>
+      <li><b>2</b><span>Play all week. Your best score counts on the leaderboard.</span></li>
+      <li><b>3</b><span>When the week ends, the <strong>top 10</strong> split <strong>80%</strong> of the pool. The rest goes to buyback &amp; burn and the project.</span></li>
+    </ol>
+    <details class="rules">
+      <summary>Full tournament rules</summary>
+      <ul>
+        <li><b>Entry:</b> a fixed amount of CORE (for example 1 CORE), paid from your wallet to the tournament smart contract.</li>
+        <li><b>Season:</b> one entry covers one week, Monday 00:00 UTC to Sunday 23:59 UTC.</li>
+        <li><b>Ranking:</b> your best score of the week, among paid players.</li>
+        <li><b>Payout:</b> 80% of the pool goes to the top 10 players, 10% to buyback &amp; burn and 10% to the project. The exact split among the top 10 will be announced before launch.</li>
+        <li><b>Minimum players:</b> if a season doesn’t reach the minimum number of players, every entry is refunded.</li>
+        <li><b>Fair play:</b> scores are checked on the server. The top 10 are reviewed before prizes are paid, and cheating means disqualification.</li>
+        <li><b>Security:</b> the prize pool sits in a smart contract on Core DAO, and nobody can withdraw it by hand. The contract will be audited before launch.</li>
+        <li><b>Eligibility:</b> 18 and above, and only where this is allowed by local law.</li>
+      </ul>
+    </details>
+    <p class="note">The prize pool will be held by a smart contract on Core DAO. Entry is for players 18 and above. Check that this is allowed where you live before you join. Details and launch date will be announced on our X and Telegram.</p>
   </div>
 </section>
 
