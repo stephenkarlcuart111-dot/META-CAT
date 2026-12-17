@@ -169,6 +169,7 @@ footer{background:#08061a}
 #tchart{width:100%;height:320px;border:1px solid #252a3a;border-radius:8px;margin-bottom:10px}
 #trades th{color:#8b93a7;font-size:.75rem;text-transform:uppercase;position:sticky;top:0;background:#0f111a}#trades td{white-space:nowrap;padding-right:8px}#trades a{color:#6ea8fe}
 </style>
+<style>#screener{display:none}body.tab-screener #screener{display:block;min-height:80vh}body.tab-screener>section:not(#screener),body.tab-screener>header .hero{display:none}</style>
 </head>
 <body id="top">
 <header>
@@ -182,7 +183,7 @@ footer{background:#08061a}
         <li><a href="#worlds">Worlds</a></li>
         <li><a href="#tournament">Tournament</a></li>
         <li><a href="#leaderboard">Leaderboard</a></li>
-        <li><a href="#screener">Chart</a></li>
+        <li><a href="#screener">Screener</a></li>
         <li><a class="btn" style="padding:9px 22px;font-size:1rem" href="#play" data-play>Play now</a></li>
       </ul>
     </nav>
@@ -331,7 +332,10 @@ function draw(){
  if(!rows.length)body.insertRow().insertCell().textContent='No tokens here yet.';
 }
 document.querySelectorAll('#stab button,#stf button').forEach(function(b){b.onclick=function(){b.parentNode.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});if(b.dataset.h)tf=+b.dataset.h;else flt=b.dataset.f;draw()}});
-q('#sref').onclick=load;load();
+q('#sref').onclick=load;
+var opened=false;
+function view(){var on=location.hash==='#screener';document.body.classList.toggle('tab-screener',on);if(on){window.scrollTo(0,0);if(!opened){opened=true;load()}}}
+window.addEventListener('hashchange',view);window.addEventListener('popstate',view);view();
 })();
 </script>
 
@@ -444,7 +448,7 @@ q('#sref').onclick=load;load();
             <li><a href="#cats">Cats</a></li>
             <li><a href="#worlds">Worlds</a></li>
             <li><a href="#leaderboard">Leaderboard</a></li>
-            <li><a href="#screener">Chart</a></li>
+            <li><a href="#screener">Screener</a></li>
           </ul>
         </nav>
         <div>
