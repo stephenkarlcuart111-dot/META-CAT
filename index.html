@@ -249,7 +249,7 @@ async function pool(a,fn){var i=0;await Promise.all([0,1,2,3].map(async function
 // the Memeko market = the address that shows up most in the seed token's transfers
 async function market(){var c={},m='';for(var i=0,to=head;i<15&&Object.keys(c).length<3;i++,to-=2000){(await rpc('eth_getLogs',[{address:SEED,topics:[T],fromBlock:hx(to-1999),toBlock:hx(to)}])).forEach(function(l){[l.topics[1],l.topics[2]].forEach(function(t){var a=ad(t);if(/^0x0{40}$/.test(a))return;c[a]=(c[a]||0)+1;if(!m||c[a]>c[m])m=a})})}return m}
 // If the browser blocks core-api.memeko.fun (CORS), deploy memeko-proxy-worker.js on Cloudflare and put its URL here, e.g. 'https://memeko-proxy.YOURNAME.workers.dev'
-var PROXY='',API=(PROXY||'https://core-api.memeko.fun')+'/api',gseq=0;
+var PROXY='https://memeko-proxy.catalystfinance2026.workers.dev',API=(PROXY||'https://core-api.memeko.fun')+'/api',gseq=0;
 async function api(path){
  var err;
  for(var i=0;i<3;i++){
