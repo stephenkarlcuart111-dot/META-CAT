@@ -216,7 +216,7 @@ footer{background:#08061a}
 <script>
 (function(){
 var SEED='0x4c9b63ed1ee092146b957f717b6f501ff0c80bee',T='0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',
-RPCS=['https://rpc.coredao.org','https://core.drpc.org','https://rpc-core.icecreamswap.com'],
+RPCS=['https://rpc.coredao.org','https://core.drpc.org','https://rpc-core.icecreamswap.com','https://1rpc.io/core'],
 q=function(s){return document.querySelector(s)},list=[],tf=24,flt='cat',head=0,headTs=0,bt=3,sel=null,usd=0,iv=15,mc=true,chart,cs,vs,busy=false,api=[],cd=[];
 async function rpc(m,p){var err;for(var i=0;i<RPCS.length;i++){try{var j=await(await fetch(RPCS[0],{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:m,params:p})})).json();if(j.error)throw new Error(j.error.message);return j.result}catch(e){err=e;RPCS.push(RPCS.shift())}}throw err}
 var hx=function(n){return '0x'+n.toString(16)},ad=function(t){return '0x'+t.slice(26)},big=function(x){return x&&x!=='0x'?Number(BigInt(x))/1e18:0},pad=function(a){return '0x'+a.slice(2).padStart(64,'0')};
@@ -282,11 +282,11 @@ function u(v){return v?'$'+num(v):'—'}
 var API='https://core-api.memeko.fun/api/',PROXY='',via=-1,apiErr='';
 // PROXY: optional, put your own Cloudflare Worker URL here, e.g. 'https://memeko-proxy.yourname.workers.dev/?url='
 async function af(path){
- var u=API+path,t=[u,'https://corsproxy.io/?url='+encodeURIComponent(u)];
- if(PROXY)t.splice(1,0,PROXY+encodeURIComponent(u));
- var order=via>=0?[via]:t.map(function(_,i){return i}),err;
- for(var i of order){try{var r=await fetch(t[i]);if(r.ok){via=i;return r}err=new Error('HTTP '+r.status)}catch(e){err=e}}
- throw err;
+ var u=API+path,e=encodeURIComponent(u),t=[u,'https://api.allorigins.win/raw?url='+e,'https://api.codetabs.com/v1/proxy/?quest='+u,'https://corsproxy.io/?url='+e],nm=['direct','allorigins','codetabs','corsproxy'];
+ if(PROXY){t.splice(1,0,PROXY+e);nm.splice(1,0,'your proxy')}
+ var order=via>=0?[via]:t.map(function(_,i){return i}),errs=[];
+ for(var i of order){try{var r=await fetch(t[i]);if(r.ok){via=i;return r}errs.push(nm[i]+' HTTP '+r.status)}catch(x){errs.push(nm[i]+' '+x.message)}}
+ throw new Error(errs.join(', '));
 }
 async function loadApi(){
  var all=[],seen={},off=0,total=1,lim=100,tries=0;
