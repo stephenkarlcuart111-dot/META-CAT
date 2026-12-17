@@ -209,71 +209,101 @@ footer{background:#08061a}
 <div class="dx"><div style="min-width:0"><div id="graph" style="height:420px"></div></div><aside id="side"></aside></div>
 <div style="overflow:auto;max-height:300px;margin-bottom:24px"><table class="stb"><thead><tr><th>Date</th><th>Type</th><th>CORE</th><th>Tokens</th><th>Price</th><th>Trader</th><th>Txn</th></tr></thead><tbody id="gtx"></tbody></table></div>
 <div style="overflow-x:auto"><table id="stbl"><thead><tr><th>Token</th><th>Status</th><th>MCap</th><th>Price</th><th>Txns</th><th>Volume</th><th>Traders</th><th>Change</th></tr></thead><tbody></tbody></table></div>
-<p style="font-size:.8rem;color:#8b93a7">Presale values are converted from CORE using the CoinGecko rate; sell volume is estimated from the latest buy price. Graduated values come from GeckoTerminal (24H, USD).</p>
+<p style="font-size:.8rem;color:#8b93a7">Presale values are converted from CORE using the CORE/USD rate from the Memeko API. Graduated values come from GeckoTerminal (24H, USD).</p>
 </div></section>
 <style>.dx{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:12px;margin-bottom:12px}@media(max-width:760px){.dx{grid-template-columns:1fr}}#side{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start}#side div{background:#1c2030;padding:8px;text-align:center}#side small{display:block;color:#8b93a7;font-size:.7rem}#side a{background:#1c2030;padding:9px;text-align:center;text-decoration:none;font-weight:800;grid-column:1/-1;border:1px solid #FF9211}.stb{width:100%;border-collapse:collapse;font-size:.85rem;white-space:nowrap}.stb th,.stb td{padding:7px 10px;text-align:right;border-bottom:1px solid #252a3a}.sbar{display:flex;flex-wrap:wrap;gap:14px;margin:14px 0}.sbar button{background:#1c2030;color:#e6e8ee;border:1px solid #2c3246;padding:6px 14px;font:800 .85rem Nunito,sans-serif;cursor:pointer}.sbar button[aria-pressed=true]{background:#FF9211;color:#2A1606}#stbl{width:100%;border-collapse:collapse;font-size:.9rem;white-space:nowrap}#stbl th,#stbl td{padding:9px 10px;text-align:right;border-bottom:1px solid #252a3a}#stbl th:first-child,#stbl td:first-child{text-align:left}</style>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 (function(){
 var SEED='0x4c9b63ed1ee092146b957f717b6f501ff0c80bee',T='0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',
-RPCS=['https://rpc.coredao.org','https://core.drpc.org','https://rpc-core.icecreamswap.com'],
+RPCS=['https://rpc.coredao.org','https://rpc.ankr.com/core','https://1rpc.io/core','https://core.public-rpc.com','https://rpc-core.icecreamswap.com','https://core.drpc.org'],
 q=function(s){return document.querySelector(s)},list=[],tf=24,flt='cat',head=0,headTs=0,bt=3,sel=null,usd=0,iv=15,mc=true,chart,cs,vs,busy=false;
-async function rpc(m,p){var err;for(var i=0;i<RPCS.length;i++){try{var j=await(await fetch(RPCS[0],{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:m,params:p})})).json();if(j.error)throw new Error(j.error.message);return j.result}catch(e){err=e;RPCS.push(RPCS.shift())}}throw err}
+var sleep=function(ms){return new Promise(function(r){setTimeout(r,ms)})};
+// tries every endpoint (2 rounds, with backoff), 20s timeout each; HTTP errors / rate limits (429) just move on to the next endpoint
+async function rpc(m,p){
+ var errs=[],body=JSON.stringify({jsonrpc:'2.0',id:1,method:m,params:p});
+ for(var round=0;round<2;round++){
+  for(var i=0;i<RPCS.length;i++){
+   var u=RPCS[0],host=u.replace(/^https?:\/\//,'').split('/')[0],ac=new AbortController(),to=setTimeout(function(){ac.abort()},20000);
+   try{
+    var res=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:body,signal:ac.signal});
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    var j=await res.json();
+    if(j.error)throw new Error(j.error.message||'RPC error');
+    clearTimeout(to);return j.result;
+   }catch(e){
+    clearTimeout(to);
+    var msg=e.name==='AbortError'?'timeout':e.message;
+    errs.push(host+': '+msg);
+    RPCS.push(RPCS.shift());
+   }
+  }
+  await sleep(600*(round+1));
+ }
+ var seen={};throw new Error(errs.filter(function(x){return !seen[x]&&(seen[x]=1)}).slice(-4).join(' | ')||'all RPC endpoints failed');
+}
 var hx=function(n){return '0x'+n.toString(16)},ad=function(t){return '0x'+t.slice(26)},big=function(x){return x&&x!=='0x'?Number(BigInt(x))/1e18:0},pad=function(a){return '0x'+a.slice(2).padStart(64,'0')};
 var call=function(to,d){return rpc('eth_call',[{to:to,data:d},'latest'])};
 function str(h){try{var b=h.slice(2),o=b.length>64?b.substr(128,parseInt(b.substr(64,64),16)*2):b;return new TextDecoder().decode(new Uint8Array(o.match(/../g).map(function(x){return parseInt(x,16)}))).replace(/\0/g,'')}catch(e){return '?'}}
-async function pool(a,fn){var i=0;await Promise.all([0,1,2,3,4,5].map(async function(){while(i<a.length){var x=a[i++];await fn(x)}}))}
+async function pool(a,fn){var i=0;await Promise.all([0,1,2,3].map(async function(){while(i<a.length){var x=a[i++];await fn(x)}}))}
 // the Memeko market = the address that shows up most in the seed token's transfers
 async function market(){var c={},m='';for(var i=0,to=head;i<15&&Object.keys(c).length<3;i++,to-=2000){(await rpc('eth_getLogs',[{address:SEED,topics:[T],fromBlock:hx(to-1999),toBlock:hx(to)}])).forEach(function(l){[l.topics[1],l.topics[2]].forEach(function(t){var a=ad(t);if(/^0x0{40}$/.test(a))return;c[a]=(c[a]||0)+1;if(!m||c[a]>c[m])m=a})})}return m}
+var API='https://core-api.memeko.fun/api',gseq=0;
+async function api(path){
+ var err;
+ for(var i=0;i<3;i++){
+  try{var r=await fetch(API+path);if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}
+  catch(e){err=e;await sleep(400*(i+1))}
+ }
+ throw err.name==='TypeError'?new Error('cannot reach core-api.memeko.fun (blocked by CORS, or offline)'):err;
+}
+async function tokenData(it,since){
+ var a=String(it.address||it.tokenAddress||'').toLowerCase();if(!a)return null;
+ var d=await api('/tokens/'+a),m=d.market||{};
+ var t={a:a,sym:d.symbol||it.symbol||'?',name:d.name||it.name||'',sup:1e9,prog:+m.bondingProgress||0,grad:!!m.isGraduated,tr:[]};
+ if(m.ethUsd)usd=+m.ethUsd;
+ for(var off=0,done=false;!done&&off<1500;){
+  var j=await api('/tokens/'+a+'/trades?limit=100&offset='+off),tr=j.trades||[];
+  if(!tr.length)break;
+  tr.forEach(function(x){ // newest first
+   var ts=Math.floor(Date.parse(x.timestamp)/1000);if(!(ts>=since)){done=true;return}
+   var e=Number(x.ethAmount)/1e18,n=Number(x.tokenAmount)/1e18;
+   t.tr.push({b:ts,w:String((x.trader&&x.trader.walletAddress)||'').toLowerCase(),v:e,p:n?e/n:0,side:!!x.isBuy,buy:!!x.isBuy,n:n,h:x.txHash})
+  });
+  off+=tr.length;if(off>=(j.total||0))break;
+ }
+ t.tr.sort(function(x,y){return x.b-y.b});
+ if(t.grad)t.dex={mc:+m.marketCapUsd,p:+m.priceUsd,v:+m.volume24hUsd};
+ return t;
+}
 async function load(){
  if(busy)return;busy=true;
  try{
-  head=parseInt(await rpc('eth_blockNumber',[]),16);
-  var a=await rpc('eth_getBlockByNumber',[hx(head),false]),b=await rpc('eth_getBlockByNumber',[hx(head-2000),false]);bt=(a.timestamp-b.timestamp)/2000||3;headTs=Number(a.timestamp);
-  try{usd=(await(await fetch('https://api.coingecko.com/api/v3/simple/price?ids=coredaoorg&vs_currencies=usd')).json()).coredaoorg.usd||usd}catch(e){}
-  var M=await market();if(!M)throw new Error('could not find the Memeko market contract');
-  var start=head-Math.ceil(86400/bt),logs=[],by={},tx={};
-  for(var f=start;f<=head;f+=2000){
-   var r={fromBlock:hx(f),toBlock:hx(Math.min(head,f+1999))};
-   var p=await Promise.all([rpc('eth_getLogs',[Object.assign({topics:[T,pad(M)]},r)]),rpc('eth_getLogs',[Object.assign({topics:[T,null,pad(M)]},r)])]);
-   logs=logs.concat(p[0],p[1]);q('#sst').textContent='Reading blocks… '+Math.round((f-start)/(head-start)*100)+'%';
+  head=headTs=Math.floor(Date.now()/1000);bt=1; // the screener now works in unix seconds
+  var since=head-86400,items=[],seen={},off=0,MAXT=60,PAGE=50;
+  q('#sst').textContent='Loading tokens…';
+  while(items.length<MAXT){
+   var j;try{j=await api('/tokens?filter=all&sort=last_trade&order=desc&limit='+PAGE+'&offset='+off)}catch(e){if(PAGE>8){PAGE=8;continue}throw e}
+   var arr=Array.isArray(j)?j:(j.tokens||j.data||j.items||[]),added=0;
+   arr.forEach(function(x){var k=String(x.address||x.tokenAddress||'').toLowerCase();if(k&&!seen[k]){seen[k]=1;items.push(x);added++}});
+   off+=arr.length;
+   if(!arr.length||!added||(j.total!==undefined&&off>=j.total))break;
   }
-  logs.sort(function(x,y){return x.blockNumber-y.blockNumber||x.logIndex-y.logIndex});
-  logs.forEach(function(l){if(l.topics.length!==3)return;var k=l.address.toLowerCase();(by[k]=by[k]||[]).push(l)});
-  by[SEED]=by[SEED]||[];
-  var out=[];
-  await pool(Object.keys(by),async function(k){
-   try{
-    var sup=big(await call(k,'0x18160ddd'));if(sup>1.001e9||sup<5e8)return;
-    var t={a:k,sym:str(await call(k,'0x95d89b41')),name:str(await call(k,'0x06fdde03')),sup:sup,tr:[]};
-    var bal=big(await call(k,'0x70a08231'+pad(M).slice(2)));
-    t.prog=Math.max(0,Math.min(100,(1e9-bal)/759.75e6*100));t.grad=bal<1e6;
-    var px=0,g=new Map();
-    // one trade per transaction: a single buy can emit several token transfers (buyer, tax, fees)
-    for(var l of by[k]){
-     var buy=ad(l.topics[1])===M,w=ad(l.topics[buy?2:1]),n=big(l.data);
-     if(/^0x0{40}$/.test(w)||w===M||n<=0||n>2e8)continue;
-     var id=l.transactionHash+buy,e=g.get(id)||{h:l.transactionHash,buy:buy,b:parseInt(l.blockNumber,16),n:0,top:0,w:null};
-     e.n+=n;if(w!==k&&n>e.top){e.top=n;e.w=w}g.set(id,e);
-    }
-    for(var e of g.values()){
-     if(!e.w)continue;
-     var v=0;
-     if(e.buy){tx[e.h]=tx[e.h]||await rpc('eth_getTransactionByHash',[e.h]);v=big(tx[e.h].value);if(v>0)px=v/e.n}else v=e.n*px;
-     t.tr.push({b:e.b,w:e.w,v:v,p:px,buy:e.buy&&v>0,side:e.buy,n:e.n,h:e.h});
-    }
-    out.push(t);
-   }catch(e){}
+  items=items.slice(0,MAXT);
+  if(!seen[SEED])items.unshift({address:SEED}); // MCAT is always loaded, even if it is not among the latest traded
+  var out=[],n=0;
+  await pool(items,async function(it){
+   try{var t=await tokenData(it,since);if(t)out.push(t)}catch(e){console.warn('token failed',it&&it.address,e)}
+   q('#sst').textContent='Loading tokens… '+(++n)+'/'+items.length;
   });
-  // graduated tokens trade on ArcherSwap, so ask GeckoTerminal for those
-  var g=out.filter(function(t){return t.grad});
-  for(var i=0;i<g.length;i+=30){try{
-   var j=await(await fetch('https://api.geckoterminal.com/api/v2/networks/core/tokens/multi/'+g.slice(i,i+30).map(function(t){return t.a}).join(','))).json();
-   (j.data||[]).forEach(function(d){var x=d.attributes,t=g.find(function(t){return t.a===x.address.toLowerCase()});if(t)t.dex={mc:+x.fdv_usd,p:+x.price_usd,v:+((x.volume_usd||{}).h24||0)}})
-  }catch(e){}}
-  list=out;draw();
-  q('#sst').textContent=list.length+' tokens with curve activity in the last 24 hours.'+(list.length<2?' Only one found: Memeko may use a separate curve contract per token.':'');
- }catch(e){q('#sst').textContent='Could not load: '+e.message+'. Press Refresh.'}
+  if(!out.length&&items.length)throw new Error('could not read token details from the API');
+  list=out.filter(function(t){return t.tr.length||t.dex||t.a===SEED});draw();
+  q('#sst').textContent=list.length+' tokens with activity in the last 24 hours.';
+ }catch(e){
+  console.error('Screener load failed:',e);
+  if(!load.retried){load.retried=1;q('#sst').textContent='Retrying… ('+e.message+')';busy=false;setTimeout(load,3000);return}
+  q('#sst').textContent='Could not load: '+e.message+'. Press Refresh.'
+ }
  busy=false;
 }
 function money(v){return !v?'—':usd?'$'+num(v*usd):num(v)+' CORE'}
@@ -283,38 +313,42 @@ function panel(t){
  var B=r.filter(function(x){return x.side}),S=r.filter(function(x){return !x.side}),sum=function(a){return money(a.reduce(function(s,x){return s+x.v},0))},who=function(a){return new Set(a.map(function(x){return x.w})).size};
  var cells=[['PRICE',money(last)],['MKT CAP',money(last*t.sup)]];
  [[1/12,'5M'],[1,'1H'],[6,'6H'],[24,'24H']].forEach(function(h){var a=now(h[0]).filter(function(x){return x.p});cells.push([h[1],a.length>1?((a[a.length-1].p/a[0].p-1)*100).toFixed(2)+'%':'—'])});
- cells.push(['BUYS',B.length],['SELLS',S.length],['BUY VOL',sum(B)],['SELL VOL (est.)',sum(S)],['BUYERS',who(B)],['SELLERS',who(S)],['TRADERS',who(r)],['CURVE',t.grad?'Graduated':t.prog.toFixed(1)+'%']);
+ cells.push(['BUYS',B.length],['SELLS',S.length],['BUY VOL',sum(B)],['SELL VOL',sum(S)],['BUYERS',who(B)],['SELLERS',who(S)],['TRADERS',who(r)],['CURVE',t.grad?'Graduated':t.prog.toFixed(1)+'%']);
  var side=q('#side');side.textContent='';
  cells.forEach(function(c){var d=side.appendChild(document.createElement('div'));d.appendChild(document.createElement('small')).textContent=c[0];d.appendChild(document.createElement('b')).textContent=c[1];if(/%$/.test(c[1])&&c[0]!=='CURVE')d.lastChild.style.color=c[1][0]==='-'?'#ef5350':'#26a69a'});
  var l=side.appendChild(document.createElement('a'));l.href='https://www.memeko.fun/token/'+t.a+'/';l.target='_blank';l.rel='noopener';l.textContent='Buy / Sell on Memeko';
  var body=q('#gtx');body.textContent='';
  t.tr.slice(-100).reverse().forEach(function(x){
   var tr=body.insertRow(),s=Math.max(0,Math.round((head-x.b)*bt)),ago=s<60?s+'s':s<3600?Math.floor(s/60)+'m':Math.floor(s/3600)+'h';
-  [ago+' ago',x.side?'Buy':'Sell',(x.side?'':'~')+num(x.v),num(x.n),money(x.p),x.w.slice(0,6)+'…'+x.w.slice(-4)].forEach(function(v){tr.insertCell().textContent=v});
+  [ago+' ago',x.side?'Buy':'Sell',num(x.v),num(x.n),money(x.p),x.w.slice(0,6)+'…'+x.w.slice(-4)].forEach(function(v){tr.insertCell().textContent=v});
   tr.style.color=x.side?'#26a69a':'#ef5350';
   var a=tr.insertCell().appendChild(document.createElement('a'));a.href='https://scan.coredao.org/tx/'+x.h;a.target='_blank';a.rel='noopener';a.textContent='view';
  });
 }
 q('#gmc').onclick=function(){mc=!mc;this.textContent=mc?'MCap':'Price';graph()};
-function graph(){
- var t=list.find(function(x){return x.a===sel});if(!t||!window.LightweightCharts)return;
+async function graph(){
+ var t=list.find(function(x){return x.a===sel});if(!t)return;
+ q('#gname').textContent=t.sym+' / USD';panel(t);
+ if(!window.LightweightCharts){q('#gmsg').textContent='Chart library failed to load. Refresh the page.';return}
  if(!chart){
   chart=LightweightCharts.createChart(q('#graph'),{autoSize:true,layout:{background:{color:'#0f1117'},textColor:'#8b93a7'},grid:{vertLines:{color:'#1c2030'},horzLines:{color:'#1c2030'}},timeScale:{timeVisible:true,secondsVisible:false}});
   cs=chart.addCandlestickSeries({upColor:'#26a69a',downColor:'#ef5350',borderVisible:false,wickUpColor:'#26a69a',wickDownColor:'#ef5350',priceFormat:{type:'price',precision:10,minMove:1e-10}});
   vs=chart.addHistogramSeries({priceScaleId:'',priceFormat:{type:'volume'}});vs.priceScale().applyOptions({scaleMargins:{top:.8,bottom:0}});
  }
- var c=[],v=[],prev=null;
- t.tr.forEach(function(x){
-  var s=Math.floor((headTs-(head-x.b)*bt)/(iv*60))*iv*60,k=c[c.length-1];
-  if(!x.p)return;
-  if(!k||k.time!==s){var o=prev===null?x.p:prev;k={time:s,open:o,high:o,low:o,close:o};c.push(k);v.push({time:s,value:0})}
-  if(x.buy){k.close=x.p;k.high=Math.max(k.high,x.p);k.low=Math.min(k.low,x.p);prev=x.p}
-  var h=v[v.length-1];h.value+=x.v*(usd||1);h.color=k.close>=k.open?'#26a69a66':'#ef535066';
+ var my=++gseq,j=null,tries={1:['1m'],5:['5m'],15:['15m'],60:['1h','60m']}[iv]||['15m'];
+ q('#gmsg').textContent='Loading chart…';
+ for(var i=0;i<tries.length&&!Array.isArray(j);i++){try{j=await api('/tokens/'+t.a+'/candles?resolution='+tries[i]+'&limit=1000')}catch(e){}}
+ if(my!==gseq)return; // a newer chart request replaced this one
+ if(!Array.isArray(j)||!j.length){cs.setData([]);vs.setData([]);q('#gmsg').textContent='No chart data for this interval.';return}
+ var m=mc?t.sup:1; // candle prices are in USD
+ cs.applyOptions({priceFormat:{type:'price',precision:mc?2:10,minMove:mc?.01:1e-10}});
+ var c=[],v=[];
+ j.forEach(function(k){
+  var o=+k.open*m,h=+k.high*m,l=+k.low*m,cl=+k.close*m;
+  c.push({time:+k.time,open:o,high:h,low:l,close:cl});
+  v.push({time:+k.time,value:+k.volume||0,color:cl>=o?'#26a69a66':'#ef535066'});
  });
- var m=(mc?t.sup:1)*(usd||1);cs.applyOptions({priceFormat:{type:'price',precision:mc?2:10,minMove:mc?.01:1e-10}});c.forEach(function(k){k.open*=m;k.high*=m;k.low*=m;k.close*=m});
- cs.setData(c);vs.setData(v);chart.timeScale().fitContent();
- q('#gname').textContent=t.sym+(usd?' / USD':' / CORE');panel(t);
- q('#gmsg').textContent=t.grad?'Graduated token: only curve trades before graduation are charted.':c.length?'':'No curve trades to chart.';
+ cs.setData(c);vs.setData(v);chart.timeScale().fitContent();q('#gmsg').textContent='';
 }
 document.querySelectorAll('#giv button').forEach(function(b){b.addEventListener('click',function(){iv=+b.dataset.m;document.querySelectorAll('#giv button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});graph()})});
 function draw(){
@@ -322,7 +356,7 @@ function draw(){
  var rows=list.filter(function(t){return flt==='all'||(flt==='cat'?/cat|neko|meow|miaw|kitt|kitty|nyan|pusa|muning/i.test(t.sym+' '+t.name):(flt==='grad')===t.grad)}).map(function(t){
   var r=t.tr.filter(function(x){return x.b>=from}),vol=r.reduce(function(s,x){return s+x.v},0),ps=r.filter(function(x){return x.p}),last=t.tr.length?t.tr[t.tr.length-1].p:0;
   return{t:t,n:r.length,vol:vol,u:new Set(r.map(function(x){return x.w})).size,last:last,ch:ps.length>1?(ps[ps.length-1].p/ps[0].p-1)*100:null}
- }).sort(function(a,b){return b.vol-a.vol});
+ }).sort(function(a,b){return (b.t.a===SEED)-(a.t.a===SEED)||b.vol-a.vol}); // MCAT (SEED) is pinned first, the rest by volume
  var body=q('#stbl tbody');body.textContent='';
  rows.forEach(function(r,i){
   var t=r.t,d=t.dex,tr=body.insertRow();tr.style.cursor='pointer';tr.onclick=function(){sel=t.a;graph();q('#gname').scrollIntoView({block:'nearest'})};
