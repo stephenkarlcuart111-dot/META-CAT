@@ -228,7 +228,7 @@ async function market(){var c={},m='';for(var i=0,to=head;i<15&&Object.keys(c).l
 async function load(){
  if(busy)return;busy=true;
  try{
-  try{await loadApi()}catch(e){}
+  apiErr='';try{await loadApi()}catch(e){apiErr=e.message}
   if(api.length){draw();q('#sst').textContent=api.length+' tokens from Memeko (live). Loading chart data from chain…'}
   head=parseInt(await rpc('eth_blockNumber',[]),16);
   var a=await rpc('eth_getBlockByNumber',[hx(head),false]),b=await rpc('eth_getBlockByNumber',[hx(head-2000),false]);bt=(a.timestamp-b.timestamp)/2000||3;headTs=Number(a.timestamp);
@@ -275,16 +275,23 @@ async function load(){
   }catch(e){}}
   list=out;draw();
   q('#sst').textContent=api.length?api.length+' tokens from Memeko (live API). Charts and trades come from the chain ('+list.length+' tokens active in the last 24 hours).':list.length+' tokens with curve activity in the last 24 hours.'+(list.length<2?' Only one found: Memeko may use a separate curve contract per token.':'');
- }catch(e){q('#sst').textContent=api.length?api.length+' tokens from Memeko (live API). Chart data could not load from the chain: '+e.message:'Could not load: '+e.message+'. Press Refresh.'}
+ }catch(e){q('#sst').textContent=api.length?api.length+' tokens from Memeko (live API). Chart data could not load from the chain: '+e.message:'Could not load. Memeko API: '+(apiErr||'ok')+' · Chain RPC: '+e.message+'. Press Refresh.'}
  busy=false;
 }
 function u(v){return v?'$'+num(v):'—'}
+var API='https://core-api.memeko.fun/api/',PROXY='',via=-1,apiErr='';
+// PROXY: optional, put your own Cloudflare Worker URL here, e.g. 'https://memeko-proxy.yourname.workers.dev/?url='
+async function af(path){
+ var u=API+path,t=[u,'https://corsproxy.io/?url='+encodeURIComponent(u)];
+ if(PROXY)t.splice(1,0,PROXY+encodeURIComponent(u));
+ var order=via>=0?[via]:t.map(function(_,i){return i}),err;
+ for(var i of order){try{var r=await fetch(t[i]);if(r.ok){via=i;return r}err=new Error('HTTP '+r.status)}catch(e){err=e}}
+ throw err;
+}
 async function loadApi(){
  var all=[],seen={},off=0,total=1,lim=100,tries=0;
  while(off<total&&off<3000&&tries++<40){
-  var r=await fetch('https://core-api.memeko.fun/api/tokens?filter=trending&sort=market_cap&order=desc&limit='+lim+'&offset='+off);
-  if(!r.ok&&lim>20){lim=20;continue}
-  if(!r.ok)throw new Error('Memeko API '+r.status);
+  var r;try{r=await af('tokens?filter=trending&sort=market_cap&order=desc&limit='+lim+'&offset='+off)}catch(e){if(lim>20&&off===0){lim=20;continue}throw e}
   var j=await r.json(),ts=j.tokens||[];total=j.total||0;
   if(!ts.length)break;
   ts.forEach(function(x){if(!seen[x.address]){seen[x.address]=1;all.push(x)}});off+=ts.length;
