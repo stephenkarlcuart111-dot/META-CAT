@@ -18,7 +18,7 @@ button{font-size:1rem;font-weight:600;border:0;border-radius:999px;padding:11px 
 <div id="form" hidden><label for="wallet">Your CORE wallet address</label><input id="wallet" placeholder="0x…" autocomplete="off" autocapitalize="off" spellcheck="false">
 <button class="alt" id="connect">Connect wallet</button><button id="save">Save my wallet</button></div>
 <p id="msg" class="msg" role="alert" hidden></p></section>
-<section><h2>How it works</h2><ul><li>Snapshot: January 1, 2027, 11:59 PM (Manila time). You qualify if you have a score and played within the 14 days before it.</li><li>Open this page on the same phone and browser you play on.</li><li>One wallet per player. You can change it until the deadline.</li><li>The team sends the MCAT after reviewing the list.</li></ul>
+<section><h2>How it works</h2><ul><li>Snapshot: December 31, 2026, 11:59 PM UTC. You qualify if you have a score and played within the 14 days before it.</li><li>Open this page on the same phone and browser you play on.</li><li>One wallet per player. You can change it until the deadline.</li><li>The team sends the MCAT after reviewing the list.</li></ul>
 <p class="msg warn">This is free. You never pay, sign a transaction, or share a private key or seed phrase. Anyone who asks for these is a scammer.</p></section></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.4/ethers.umd.min.js"></script>
 <script>
@@ -30,7 +30,7 @@ function say(t,c){var m=$('msg');m.textContent=t;m.className='msg '+c;m.hidden=!
 function rpc(fn,args){return fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY},body:JSON.stringify(args)}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.message||'error');return d})})}
 var ERR={closed:'Airdrop registration is closed.',bad_wallet:'That wallet address is not valid. Copy the full address again.',wallet_used:'Another player already used this wallet.',not_eligible:'This account is not in the snapshot.'};
 function show(s){
-  var fmt=function(d){return new Date(d).toLocaleString('en-US',{timeZone:'Asia/Manila',month:'long',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})+' (Manila time)'},until=fmt(s.deadline);
+  var fmt=function(d){return new Date(d).toLocaleString('en-US',{timeZone:'UTC',month:'long',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})+' UTC'},until=fmt(s.deadline);
   if(s.pending){$('title').textContent='Play to qualify! 🎮';$('info').textContent='The player list is taken on '+fmt(s.snapshot_at)+'. Play and set a score before then, then come back to add your wallet (until '+until+').';$('form').hidden=true;return}
   if(!s.eligible){$('title').textContent='You are not on the list';$('info').textContent='The player in this browser is not in the snapshot. If you played, open this page on the phone and browser you play on. Keep playing for the next airdrop.';return}
   $('title').textContent='You are in, '+s.username+'! 🎉';
