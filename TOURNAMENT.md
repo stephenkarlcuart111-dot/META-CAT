@@ -2,7 +2,7 @@
 
 The website still says "Coming soon". Do all steps and the live test before removing that label.
 
-1. Database: run `supabase/tournament.sql` in the Supabase SQL editor (adds one table and one view).
+1. Database: DONE (`supabase/tournament.sql` applied on 2026-12-28).
 2. Signer key: open `/tournament-admin.html`, press "Create price-signer key".
 3. Deploy: on the same page enter the signer address and the team wallet, connect the owner wallet, deploy.
    Keep the owner wallet safe (it chooses winners). The team wallet cannot be changed.
