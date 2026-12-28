@@ -295,6 +295,7 @@ function manualPnl(){var f=function(n){return Number(val('pnl',n))||0},q=f('qty'
 
 /* 7. Alerts */
 var alerts=store.get('mc-hub-alerts',[]),events=store.get('mc-hub-events',[]),checking=false;
+alerts=alerts.filter(function(r,i){return alerts.findIndex(function(x){return x.token===r.token&&x.kind===r.kind&&x.value===r.value})===i});
 var KINDS={above:'Price rises above ($)',below:'Price falls below ($)',whale:'Single transfer at least (tokens)',liq:'Liquidity drops by (%)'};
 function drawAlerts(status){
   $('#alerts .out').innerHTML=table(['Token','Condition','Value','Last check',''],alerts.map(function(r,i){return [esc(r.sym)+' '+alink(r.token),KINDS[r.kind],fmt(r.value),esc(r.note||'waiting'),'<button data-del="'+i+'">Remove</button>']}),'No alerts yet.')
@@ -310,9 +311,12 @@ async function checkAlerts(){
   }catch(e){r.note='check failed: '+e.message.slice(0,60)}}
   store.set('mc-hub-alerts',alerts);checking=false;drawAlerts('last checked '+new Date().toLocaleTimeString());
 }
+var adding=false;
 async function addAlert(){
-  try{var a=need(val('alerts','token'),'token contract'),v=Number(val('alerts','value'));if(!(v>0))throw new Error('Enter a value above 0.');var t=await token(a);alerts.push({token:a,sym:t.sym,kind:val('alerts','kind'),value:v});store.set('mc-hub-alerts',alerts);if(window.Notification&&Notification.permission==='default')Notification.requestPermission();drawAlerts();checkAlerts()}
+  if(adding)return;adding=true;var btn=$('#alerts form button');btn.disabled=true;btn.textContent='Adding…';
+  try{var a=need(val('alerts','token'),'token contract'),v=Number(val('alerts','value'));if(!(v>0))throw new Error('Enter a value above 0.');var kind=val('alerts','kind');if(alerts.some(function(r){return r.token===a&&r.kind===kind&&r.value===v}))throw new Error('That alert is already on the list.');var t=await token(a);alerts.push({token:a,sym:t.sym,kind:kind,value:v});store.set('mc-hub-alerts',alerts);if(window.Notification&&Notification.permission==='default')Notification.requestPermission();drawAlerts();checkAlerts()}
   catch(e){$('#alerts .out').insertAdjacentHTML('afterbegin','<p class="err">'+esc(e.message)+'</p>')}
+  finally{adding=false;btn.disabled=false;btn.textContent='Add alert'}
 }
 
 /* ---------- wiring ---------- */
