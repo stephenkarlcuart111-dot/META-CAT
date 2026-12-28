@@ -34,7 +34,11 @@ async function wallet(){
 var errText=function(e){return e.code==='ACTION_REJECTED'||e.code===4001?'Cancelled in wallet.':e.reason||e.shortMessage||e.message};
 
 var ADM=['function owner() view returns (address)','function currentWeek() view returns (uint256)','function weekInfo(uint256) view returns (uint128 pool,uint32 entries,bool finalized,bool refunding)','function finalize(uint256,address[])'],rows=[],c,week;
-$('keyBtn').onclick=function(){var w=ethers.Wallet.createRandom();$('key').innerHTML='Signer address: <code>'+w.address+'</code><br>Private key (put only in Vercel as QUOTE_SIGNER_KEY, never share it): <code>'+w.privateKey+'</code>'};
+$('keyBtn').onclick=function(){
+  var w=ethers.Wallet.createRandom();$('signer').value=w.address;
+  $('key').innerHTML='Signer address filled in below.<br>Private key: <code>hidden</code> <button type="button" id="copyKey">Copy private key</button><br>Paste it only into Vercel as QUOTE_SIGNER_KEY.';
+  $('copyKey').onclick=function(){navigator.clipboard.writeText(w.privateKey).then(function(){say('Private key copied. Paste it into Vercel now, before closing this page.')},function(){say('Could not copy. Allow clipboard access and try again.')})};
+};
 $('deployBtn').onclick=async function(){
   try{var signer=$('signer').value.trim(),team=$('team').value.trim();if(!ethers.isAddress(signer)||!ethers.isAddress(team))throw new Error('Enter both addresses.');
     var s=await wallet();if(!confirm('Deploy on Core mainnet?\nOwner: '+await s.getAddress()+'\nSigner: '+signer+'\nTeam wallet: '+team+'\nThe team wallet cannot be changed later.'))return;
