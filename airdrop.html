@@ -18,7 +18,7 @@ button{font-size:1rem;font-weight:600;border:0;border-radius:999px;padding:11px 
 <div id="form" hidden><label for="wallet">CORE wallet address mo</label><input id="wallet" placeholder="0x…" autocomplete="off" autocapitalize="off" spellcheck="false">
 <button class="alt" id="connect">Connect wallet</button><button id="save">Save my wallet</button></div>
 <p id="msg" class="msg" role="alert" hidden></p></section>
-<section><h2>Paano ito</h2><ul><li>Kasama ang mga naglaro sa loob ng 14 araw bago ang snapshot at may score.</li><li>Buksan ito sa parehong phone at browser na ginamit mo sa paglalaro.</li><li>Isang wallet bawat player. Puwede mong palitan hanggang sa deadline.</li><li>Ipapadala ng team ang MCAT pagkatapos i-review ang listahan.</li></ul>
+<section><h2>Paano ito</h2><ul><li>Snapshot: Enero 1, 2027, 11:59 PM (Manila). Kasama ang mga naglaro sa loob ng 14 araw bago nito at may score.</li><li>Buksan ito sa parehong phone at browser na ginamit mo sa paglalaro.</li><li>Isang wallet bawat player. Puwede mong palitan hanggang sa deadline.</li><li>Ipapadala ng team ang MCAT pagkatapos i-review ang listahan.</li></ul>
 <p class="msg warn">Libre ito. Hindi ka magbabayad, pipirma ng transaction, o magbibigay ng private key o seed phrase. Scam ang sinumang humihingi nito.</p></section></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.4/ethers.umd.min.js"></script>
 <script>
@@ -31,6 +31,7 @@ function rpc(fn,args){return fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',head
 var ERR={closed:'Sarado na ang airdrop registration.',bad_wallet:'Mali ang wallet address. Kopyahin ulit nang buo.',wallet_used:'Nagamit na ng ibang player ang wallet na ito.',not_eligible:'Wala sa snapshot ang account na ito.'};
 function show(s){
   var until=new Date(s.deadline).toLocaleString();
+  if(s.pending){$('title').textContent='Maglaro para makasali! 🎮';$('info').textContent='Kukunin ang listahan ng mga kasali sa '+new Date(s.snapshot_at).toLocaleString()+'. Maglaro at magkaroon ng score bago iyon, tapos bumalik dito para ilagay ang wallet mo (hanggang '+until+').';$('form').hidden=true;return}
   if(!s.eligible){$('title').textContent='Wala ka pa sa listahan';$('info').textContent='Hindi kasama sa snapshot ang player sa browser na ito. Kung naglaro ka, buksan ito sa phone at browser na ginamit mo. Ituloy ang paglalaro para sa susunod na airdrop.';return}
   $('title').textContent='Kasama ka, '+s.username+'! 🎉';
   $('info').textContent=s.open?'Ilagay ang wallet mo bago ang '+until+'.':'Sarado na ang registration.';
