@@ -399,6 +399,7 @@ window.addEventListener('hashchange',view);window.addEventListener('popstate',vi
     <h2>Burn &amp; Reward</h2>
     <p class="lead">Meta Cat is on Core DAO. Play, stay active and earn $MCAT rewards.</p>
     <p class="note"><strong>Reward:</strong> active players can receive $MCAT through community airdrops. <a href="airdrop.html" style="color:inherit">See the current airdrop</a>. Follow our X and Telegram for dates and rules.</p>
+    <p class="note"><strong>Hero sales:</strong> 60% goes to the player reward pool and 40% to buyback &amp; burn. <span id="heroTotals"></span></p>
     <p class="note"><strong>Buyback &amp; burn:</strong> the creator buys back and burns $MCAT every time the $50 threshold is reached.</p>
   </div>
 </section>
@@ -718,6 +719,10 @@ function start(){try{history.pushState({},'','#play');}catch(x){}run();}
   };
   q('hHash').addEventListener('focus',function(){var s=saved();if(s&&s.hash&&!this.value)this.value=s.hash});
   decorate();
+  fetch(SB_URL+'/rest/v1/rpc/hero_totals',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY},body:'{}'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(t){
+    var all=BigInt(t.wei),f=function(w){var u=w/10000000000000000n;return (u/100n)+'.'+String(u%100n).padStart(2,'0')};
+    document.getElementById('heroTotals').textContent='So far: '+t.sales+' sold, '+f(all)+' CORE ('+f(all*60n/100n)+' rewards, '+f(all*40n/100n)+' buyback & burn).';
+  }).catch(function(){});
   if(token)refresh();
   var want=/[?&]hero=([a-z]+)/.exec(location.search);
   if(want&&HERO[want[1]]&&paidList().indexOf(want[1])<0){var c=document.getElementById('cats');c&&c.scrollIntoView();openBuy(want[1]);}
