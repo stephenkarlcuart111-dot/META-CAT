@@ -28,15 +28,17 @@ var $=function(i){return document.getElementById(i)},token=null;
 try{token=localStorage.getItem('mc_token')}catch(e){}
 function say(t,c){var m=$('msg');m.textContent=t;m.className='msg '+c;m.hidden=!t}
 function rpc(fn,args){return fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY},body:JSON.stringify(args)}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.message||'error');return d})})}
-var ERR={closed:'Airdrop registration is closed.',bad_wallet:'That wallet address is not valid. Copy the full address again.',wallet_used:'Another player already used this wallet.',not_eligible:'This account is not in the snapshot.'};
+var ERR={closed:'Airdrop registration is closed.',bad_wallet:'That wallet address is not valid. Copy the full address again.',wallet_used:'Another player already used this wallet.',not_eligible:'This account is not in the snapshot.',not_player:'Play one run and choose a username first, then save your wallet.'};
 function show(s){
   var fmt=function(d){return new Date(d).toLocaleString('en-US',{timeZone:'UTC',month:'long',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})+' UTC'},until=fmt(s.deadline);
-  if(s.pending){$('title').textContent='Play to qualify! 🎮';$('info').textContent='The player list is taken on '+fmt(s.snapshot_at)+'. Play and set a score before then, then come back to add your wallet (until '+until+').';$('form').hidden=true;return}
-  if(!s.eligible){$('title').textContent='You are not on the list';$('info').textContent='The player in this browser is not in the snapshot. If you played, open this page on the phone and browser you play on. Keep playing for the next airdrop.';return}
-  $('title').textContent='You are in, '+s.username+'! 🎉';
-  $('info').textContent=s.open?'Add your wallet before '+until+'.':'Registration is closed.';
-  $('form').hidden=!s.open;
-  if(s.wallet){$('wallet').value=s.wallet;say('Your wallet is saved: '+s.wallet,'ok')}
+  var t=$('title'),i=$('info');
+  if(s.pending){
+    $('form').hidden=false;
+    if(s.player){t.textContent='Add your wallet, '+s.username+'! 👛';i.textContent='Save your CORE wallet now, then play from December 29 to 31 and set a score to qualify. The list is taken on '+fmt(s.snapshot_at)+'.'}
+    else{t.textContent='Play first to qualify! 🎮';i.textContent='Play one run and choose a username in this browser, then come back here to save your wallet. The list is taken on '+fmt(s.snapshot_at)+'.'}
+  }else if(s.eligible){t.textContent='You are in, '+s.username+'! 🎉';i.textContent=s.open?'Your wallet must be saved before '+until+'.':'Registration is closed.';$('form').hidden=!s.open}
+  else{t.textContent='You are not on the list';i.textContent='The player in this browser is not in the snapshot. If you played, open this page on the phone and browser you play on. Keep playing for the next airdrop.';$('form').hidden=true;return}
+  if(s.wallet){$('wallet').value=s.wallet;say('Your wallet is saved: '+s.wallet+(s.pending?' — you still need to play and set a score from December 29 to 31.':''),'ok')}
 }
 function fail(e){say(ERR[e.message]||'Cannot connect right now. Please try again.','err')}
 $('connect').onclick=function(){
@@ -49,6 +51,6 @@ $('save').onclick=function(){
   $('save').disabled=true;say('','');
   rpc('airdrop_register',{p_token:token,p_wallet:w}).then(show).catch(fail).then(function(){$('save').disabled=false});
 };
-if(!token)show({eligible:false,deadline:0});
+if(!token)show({pending:true,player:false,snapshot_at:'2026-12-31T23:59:00Z',deadline:'2027-01-08T23:59:59Z'});
 else rpc('airdrop_status',{p_token:token}).then(show).catch(function(e){$('title').textContent='Please try again';fail(e)});
 </script></body></html>
